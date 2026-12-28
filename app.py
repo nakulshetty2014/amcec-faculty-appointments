@@ -1,5 +1,6 @@
 import re
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 import streamlit as st
 from parser import load_faculty_schedules
 from booking_system import AppointmentManager, is_college_holiday
@@ -36,9 +37,12 @@ def validate_student_usn(usn: str, booking_date: date):
 
     return True, clean_usn
 
-now_dt = datetime.now()
+# Use IST (Asia/Kolkata) and keep naive datetime so it matches booking_system.py comparisons
+IST = ZoneInfo("Asia/Kolkata")
+now_dt = datetime.now(IST).replace(tzinfo=None)
+
 st.title("AMCEC Faculty Office Hours & Appointment Scheduler")
-st.caption(f"Actual Date & Time: {now_dt.strftime('%A, %d %B %Y — %H:%M:%S')} | Holidays: Sundays, 1st & 3rd Saturdays")
+st.caption(f"Actual Date & Time (IST): {now_dt.strftime('%A, %d %B %Y — %H:%M:%S')} | Holidays: Sundays, 1st & 3rd Saturdays")
 
 records = load_faculty_schedules([
     "faculty_schedule(ECE department).xlsx",
