@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import streamlit as st
 from parser import load_faculty_schedules
@@ -40,9 +40,14 @@ def validate_student_usn(usn: str, booking_date: date):
 # Use IST (Asia/Kolkata) and keep naive datetime so it matches booking_system.py comparisons
 IST = ZoneInfo("Asia/Kolkata")
 now_dt = datetime.now(IST).replace(tzinfo=None)
+max_booking_date = now_dt.date() + timedelta(days=2)
 
 st.title("AMCEC Faculty Office Hours & Appointment Scheduler")
-st.caption(f"Actual Date & Time (IST): {now_dt.strftime('%A, %d %B %Y — %H:%M:%S')} | Holidays: Sundays, 1st & 3rd Saturdays")
+st.caption(
+    f"Actual Date & Time (IST): {now_dt.strftime('%A, %d %B %Y — %H:%M:%S')} | "
+    f"Booking Window: Up to {max_booking_date.strftime('%d %b %Y')} (2 Days) | "
+    f"Holidays: Sundays, 1st & 3rd Saturdays"
+)
 
 records = load_faculty_schedules([
     "faculty_schedule(ECE department).xlsx",
@@ -59,9 +64,10 @@ with tab_student:
     col1, col2, col3 = st.columns(3)
     with col1:
         chosen_date = st.date_input(
-            "Consultation Date",
+            "Consultation Date (Within 2 Days)",
             value=now_dt.date(),
             min_value=now_dt.date(),
+            max_value=max_booking_date,
             key="stu_date"
         )
     with col2:
@@ -70,9 +76,12 @@ with tab_student:
     with col3:
         faculty_filter = st.text_input("Search Faculty Name")
 
-    # Extra safeguard: block viewing/booking if a past date is somehow passed
+    # Extra safeguards: enforce today <= chosen_date <= today + 2 days
     if chosen_date < now_dt.date():
         st.error("Past dates cannot be booked.")
+        st.stop()
+    if chosen_date > max_booking_date:
+        st.error(f"Appointments can only be booked within 2 days (up to {max_booking_date.isoformat()}).")
         st.stop()
 
     dept_arg = None if chosen_dept == "All" else chosen_dept
