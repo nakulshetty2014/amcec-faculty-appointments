@@ -1,0 +1,32 @@
+[
+  {
+    "exception_id": "EXC-0001",
+    "created_at": "2026-12-17T17:13:10",
+    "faculty_name": "MRS.NISHA JOY",
+    "date": "2026-12-17",
+    "type": "EMERGENCY",
+    "start_time": "11:00",
+    "end_time": "13:00",
+    "reason": "Emergency Department Meeting"
+  },
+  {
+    "exception_id": "EXC-0002",
+    "created_at": "2026-12-17T17:38:20",
+    "faculty_name": "DR.SHIVAKUMAR.G",
+    "date": "2026-12-18",
+    "type": "EMERGENCY",
+    "start_time": "09:00",
+    "end_time": "11:00",
+    "reason": "Emergency Department Meeting"
+  },
+  {
+    "exception_id": "EXC-0003",
+    "created_at": "2026-12-17T17:52:09",
+    "faculty_name": "DR . ARUNA  R",
+    "date": "2026-12-18",
+    "type": "HOLIDAY",
+    "start_time": "00:00",
+    "end_time": "23:59",
+    "reason": "Personal Leave"
+  }
+]
