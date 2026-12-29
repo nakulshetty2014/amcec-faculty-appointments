@@ -10,7 +10,14 @@ st.set_page_config(page_title="AMCEC Faculty Office Hours", layout="wide")
 # USN Format: 1AM + YY (2 digits) + PN (EC/AI/EEE/ME) + XXX (3 digits)
 USN_PATTERN = re.compile(r"^1AM(\d{2})(EC|AI|EEE|ME)(\d{3})$")
 
-def validate_student_usn(usn: str, booking_date: date):
+YEAR_SEM_MAP = {
+    "1st Year": ["1st Semester", "2nd Semester"],
+    "2nd Year": ["3rd Semester", "4th Semester"],
+    "3rd Year": ["5th Semester", "6th Semester"],
+    "4th Year": ["7th Semester", "8th Semester"],
+}
+
+def validate_student_usn(usn: str, booking_date: date, selected_year: str = None):
     clean_usn = usn.strip().upper()
     match = USN_PATTERN.match(clean_usn)
     if not match:
@@ -24,16 +31,24 @@ def validate_student_usn(usn: str, booking_date: date):
         return False, "Invalid Roll Number: 000 is not allowed."
 
     admission_year = 2000 + int(yy_str)
-    graduation_cutoff = date(admission_year + 4, 7, 31)  # Valid for 4 academic years (up to July 31 of 4th year)
+    graduation_cutoff = date(admission_year + 4, 7, 31)  # Valid up to 4th year (July 31)
 
     if booking_date.year < admission_year:
         return False, f"Invalid USN year ({admission_year}): Student batch has not started yet."
 
     if booking_date > graduation_cutoff:
         return False, (
-            f"USN {clean_usn} (Batch {admission_year}–{admission_year + 4}) has completed the 4-year duration "
+            f"USN {clean_usn} (Batch {admission_year}–{admission_year + 4}) has completed 4th year "
             f"and can no longer book appointments after {graduation_cutoff.isoformat()}."
         )
+
+    if selected_year:
+        academic_start_year = booking_date.year if booking_date.month >= 8 else booking_date.year - 1
+        current_study_year = academic_start_year - admission_year + 1
+        year_map = {1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year"}
+        expected_year = year_map.get(current_study_year)
+        if expected_year and selected_year != expected_year:
+            return False, f"USN {clean_usn} belongs to {expected_year}, not {selected_year}."
 
     return True, clean_usn
 
@@ -103,6 +118,21 @@ with tab_student:
             f_name = st.selectbox("Faculty", faculty_options)
             s_name = st.text_input("Student Name")
             s_usn = st.text_input("Student USN (Format: 1AMYYPNXXX, e.g., 1AM23EC005)")
+
+            col_yr, col_sem = st.columns(2)
+            with col_yr:
+                s_year = st.selectbox("Year (Up to 4th Year)", list(YEAR_SEM_MAP.keys()))
+            with col_sem:
+                s_semester = st.selectbox(
+                    "Semester",
+                    [
+                        "1st Semester", "2nd Semester",
+                        "3rd Semester", "4th Semester",
+                        "5th Semester", "6th Semester",
+                        "7th Semester", "8th Semester",
+                    ],
+                )
+
             start_str = st.text_input("Start Time (24h HH:MM)", value="10:15")
             duration = st.number_input("Duration (minutes)", min_value=5, max_value=60, value=15, step=5)
             topic = st.text_input("Consultation Topic", value="Academic Guidance")
@@ -111,8 +141,13 @@ with tab_student:
         if submitted:
             if not s_name.strip():
                 st.error("Please enter your Student Name.")
+            elif s_semester not in YEAR_SEM_MAP[s_year]:
+                st.error(
+                    f"{s_semester} does not match {s_year}. "
+                    f"Please select {', '.join(YEAR_SEM_MAP[s_year])}."
+                )
             else:
-                usn_ok, usn_result = validate_student_usn(s_usn, chosen_date)
+                usn_ok, usn_result = validate_student_usn(s_usn, chosen_date, selected_year=s_year)
                 if not usn_ok:
                     st.error(usn_result)
                 else:
@@ -123,11 +158,14 @@ with tab_student:
                         target_date=chosen_date,
                         start_hh_mm=start_str,
                         duration_minutes=int(duration),
-                        topic=topic,
+                        topic=f"[{s_year} - {s_semester}] {topic.strip()}",
                         now_dt=now_dt,
                     )
                     if ok:
-                        st.success(f"{msg} | ID: {appt['booking_id']} | Cabin: {appt['room_no']} | {appt['date']} {appt['start_time']}-{appt['end_time']}")
+                        st.success(
+                            f"{msg} | ID: {appt['booking_id']} | Cabin: {appt['room_no']} | "
+                            f"{appt['date']} {appt['start_time']}-{appt['end_time']}"
+                        )
                     else:
                         st.error(msg)
 
@@ -183,5 +221,3 @@ with tab_teacher:
     st.divider()
     st.subheader("All Appointments (Confirmed & Cancelled)")
     st.dataframe(manager.bookings, use_container_width=True)
-    st.subheader("Teacher Leave & Emergency Blocks")
-    st.dataframe(manager.exceptions, use_container_width=True)
