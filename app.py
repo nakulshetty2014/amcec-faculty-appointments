@@ -114,25 +114,18 @@ with tab_student:
         st.divider()
         st.subheader("Book Consultation Slot")
         faculty_options = sorted({s["faculty_name"] for s in available}) or all_faculty
+
+        # Outside st.form so Semester options update immediately when Year changes
+        col_yr, col_sem = st.columns(2)
+        with col_yr:
+            s_year = st.selectbox("Year (Up to 4th Year)", list(YEAR_SEM_MAP.keys()), key="stu_year")
+        with col_sem:
+            s_semester = st.selectbox("Semester", YEAR_SEM_MAP[s_year], key="stu_sem")
+
         with st.form("booking_form"):
             f_name = st.selectbox("Faculty", faculty_options)
             s_name = st.text_input("Student Name")
             s_usn = st.text_input("Student USN (Format: 1AMYYPNXXX, e.g., 1AM23EC005)")
-
-            col_yr, col_sem = st.columns(2)
-            with col_yr:
-                s_year = st.selectbox("Year (Up to 4th Year)", list(YEAR_SEM_MAP.keys()))
-            with col_sem:
-                s_semester = st.selectbox(
-                    "Semester",
-                    [
-                        "1st Semester", "2nd Semester",
-                        "3rd Semester", "4th Semester",
-                        "5th Semester", "6th Semester",
-                        "7th Semester", "8th Semester",
-                    ],
-                )
-
             start_str = st.text_input("Start Time (24h HH:MM)", value="10:15")
             duration = st.number_input("Duration (minutes)", min_value=5, max_value=60, value=15, step=5)
             topic = st.text_input("Consultation Topic", value="Academic Guidance")
@@ -141,11 +134,6 @@ with tab_student:
         if submitted:
             if not s_name.strip():
                 st.error("Please enter your Student Name.")
-            elif s_semester not in YEAR_SEM_MAP[s_year]:
-                st.error(
-                    f"{s_semester} does not match {s_year}. "
-                    f"Please select {', '.join(YEAR_SEM_MAP[s_year])}."
-                )
             else:
                 usn_ok, usn_result = validate_student_usn(s_usn, chosen_date, selected_year=s_year)
                 if not usn_ok:
@@ -221,3 +209,5 @@ with tab_teacher:
     st.divider()
     st.subheader("All Appointments (Confirmed & Cancelled)")
     st.dataframe(manager.bookings, use_container_width=True)
+    st.subheader("Teacher Leave & Emergency Blocks")
+    st.dataframe(manager.exceptions, use_container_width=True)
